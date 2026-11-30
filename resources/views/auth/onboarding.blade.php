@@ -2,22 +2,24 @@
 @section('title', 'اعمل قائمتك')
 @section('content')
     <h1>بيانات المحل</h1>
-    <form method="POST" action="{{ url('/onboarding') }}">
+    <form method="POST" action="{{ url('/onboarding') }}" style="max-width:540px;margin:0 auto">
         @csrf
         @php
-            $field = fn ($n, $l, $t = 'text') => print('<label style="display:block;margin:10px 0">'.e($l).'<input name="'.$n.'" type="'.$t.'" value="'.e(old($n)).'" style="display:block;width:100%;padding:10px"></label>'.($errors->has($n) ? '<div style="color:#b91c1c">'.e($errors->first($n)).'</div>' : ''));
+            $field = fn ($n, $l, $t = 'text') => print('<label class="field">'.e($l).'<input class="input" name="'.$n.'" type="'.$t.'" value="'.e(old($n)).'">'.($errors->has($n) ? '<span class="error">'.e($errors->first($n)).'</span>' : '').'</label>');
         @endphp
         @php $field('store_name', 'اسم المحل') @endphp
         @php $field('slug', 'رابط المحل (إنجليزي)') @endphp
-        <label style="display:block;margin:10px 0">المحافظة
-            <select name="governorate" style="display:block;width:100%;padding:10px">
+        <label class="field">المحافظة
+            <select class="input" name="governorate">
                 @foreach ($governorates as $g)<option value="{{ $g }}" @selected(old('governorate') === $g)>{{ $g }}</option>@endforeach
             </select>
+            @error('governorate')<span class="error">{{ $message }}</span>@enderror
         </label>
-        <label style="display:block;margin:10px 0">النشاط
-            <select name="business_type" style="display:block;width:100%;padding:10px">
+        <label class="field">النشاط
+            <select class="input" name="business_type">
                 @foreach ($businessTypes as $b)<option value="{{ $b }}" @selected(old('business_type') === $b)>{{ $b }}</option>@endforeach
             </select>
+            @error('business_type')<span class="error">{{ $message }}</span>@enderror
         </label>
         @php $field('phone', 'رقم التليفون', 'tel') @endphp
         @php $field('whatsapp', 'واتساب (اختياري)', 'tel') @endphp

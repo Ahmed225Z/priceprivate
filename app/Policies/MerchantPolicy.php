@@ -11,6 +11,6 @@ class MerchantPolicy
 {
     public function update(User $user, Merchant $merchant): bool
     {
-        return $user->id === $merchant->user_id;
+        return $user->isAdmin() || $user->id === $merchant->user_id;
     }
 }

@@ -32,7 +32,7 @@ final class UpdateProductPrice
                 'changed_at' => now(),
             ]);
 
-            $product->merchant->forceFill(['prices_updated_at' => now()])->save();
+            $product->merchant()->update(['prices_updated_at' => now()]);
         });
 
         PriceUpdated::dispatch($product, $bumpCache);

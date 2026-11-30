@@ -99,6 +99,11 @@ class ProductController extends Controller
         $request->validate([
             'prices' => ['required', 'array'],
             'prices.*' => ['nullable', 'numeric', 'min:0', 'max:9999999999', 'decimal:0,2'],
+        ], [
+            'prices.*.numeric' => 'السعر لازم يكون رقم.',
+            'prices.*.min' => 'السعر مش ممكن يكون بالسالب.',
+            'prices.*.max' => 'السعر كبير أوي.',
+            'prices.*.decimal' => 'السعر ياخد منزلتين عشريتين بحد أقصى.',
         ]);
 
         $m = $request->user()->merchant;

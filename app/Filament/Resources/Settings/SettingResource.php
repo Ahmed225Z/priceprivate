@@ -31,7 +31,12 @@ class SettingResource extends AdminResource
     {
         return $table->paginated(false)->columns([
             TextColumn::make('key')->label('المفتاح')->searchable(),
-            TextColumn::make('value')->label('القيمة')->formatStateUsing(fn ($s) => is_scalar($s) ? (string) $s : json_encode($s, JSON_UNESCAPED_UNICODE)),
+            TextColumn::make('value')->label('القيمة')
+                ->state(fn (Setting $r) => match (true) {
+                    is_bool($r->value) => $r->value ? 'true' : 'false',
+                    is_scalar($r->value) => (string) $r->value,
+                    default => json_encode($r->value, JSON_UNESCAPED_UNICODE),
+                }),
         ])->recordActions([
             Action::make('edit')->label('تعديل')
                 ->fillForm(fn (Setting $r) => ['value' => is_scalar($r->value) ? (string) $r->value : json_encode($r->value, JSON_UNESCAPED_UNICODE)])
