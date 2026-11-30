@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // إيميل الأدمن اللي بيتعمل عند أول seed (الدخول بجوجل، فلازم يطابق إيميل جوجل بتاعه).
+    'admin_email' => env('ADMIN_EMAIL', 'admin@priceprivate.test'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

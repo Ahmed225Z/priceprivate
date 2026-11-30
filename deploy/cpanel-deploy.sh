@@ -1,0 +1,37 @@
+#!/bin/bash
+# Runs from cPanel Git Version Control (.cpanel.yml) on every "Deploy HEAD Commit".
+# Safe to run again: migrations are incremental, seeding happens once.
+# Local testing: PHP=/path/to/php COMPOSER_BIN=/path/to/composer.phar bash deploy/cpanel-deploy.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+PHP="${PHP:-/opt/cpanel/ea-php84/root/usr/bin/php}"
+COMPOSER_BIN="${COMPOSER_BIN:-/opt/cpanel/composer/bin/composer}"
+LOG=storage/logs/deploy.log
+mkdir -p storage/logs
+exec > >(tee -a "$LOG") 2>&1
+echo "=== deploy $(date -u +%FT%TZ) commit $(git rev-parse --short HEAD 2>/dev/null || echo ?) ==="
+
+[ -x "$PHP" ] || { echo "ERROR: PHP 8.4 not found at $PHP. Install ea-php84 / pick 8.4 in MultiPHP Manager."; exit 1; }
+[ -f "$COMPOSER_BIN" ] || { echo "ERROR: composer not found at $COMPOSER_BIN."; exit 1; }
+[ -f .env ] || { echo "ERROR: .env is missing. Create it from .env.example first."; exit 1; }
+
+mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/app/public bootstrap/cache
+chmod -R u+rwX,g+rX storage bootstrap/cache
+
+"$PHP" "$COMPOSER_BIN" install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+
+grep -Eq '^APP_KEY=.+' .env || "$PHP" artisan key:generate --force
+
+[ -e public/storage ] || "$PHP" artisan storage:link
+"$PHP" artisan migrate --force
+
+# Plans, ad slots, settings and the admin user: once only (the seeders would reset plan prices again).
+if [ ! -f storage/app/.seeded ]; then
+  "$PHP" artisan db:seed --force
+  touch storage/app/.seeded
+fi
+
+"$PHP" artisan filament:assets
+"$PHP" artisan optimize:clear
+echo "=== deploy done ==="

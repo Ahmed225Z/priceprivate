@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         User::query()->updateOrCreate(
-            ['email' => 'admin@priceprivate.test'],
+            ['email' => (string) config('app.admin_email')],
             [
                 'name' => 'أدمن المنصة',
                 'role' => User::ROLE_ADMIN,
