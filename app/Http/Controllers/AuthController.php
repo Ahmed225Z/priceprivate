@@ -7,9 +7,11 @@ namespace App\Http\Controllers;
 use App\Actions\Merchants\FindOrCreateUser;
 use App\Models\Setting;
 use App\Models\User;
+use GuzzleHttp\Exception\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 
@@ -41,8 +43,22 @@ class AuthController extends Controller
 
         try {
             $social = Socialite::driver($provider)->user();
-        } catch (\Throwable) {
-            return redirect()->route('login')->with('notice', 'مقدرناش نكمل تسجيل الدخول. جرّب تاني.');
+        } catch (\Throwable $e) {
+            Log::error('Social login callback failed', [
+                'provider' => $provider,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+                'response_body' => $e instanceof RequestException && $e->hasResponse()
+                    ? (string) $e->getResponse()->getBody()
+                    : null,
+            ]);
+
+            $notice = 'مقدرناش نكمل تسجيل الدخول. جرّب تاني.';
+            if (app()->environment('local', 'testing')) {
+                $notice .= ' السبب: '.$e->getMessage();
+            }
+
+            return redirect()->route('login')->with('notice', $notice);
         }
 
         $user = $action->handle($provider, (string) $social->getId(), $social->getEmail(), $social->getName(), $social->getAvatar());

@@ -73,6 +73,8 @@ Sign-in is **Google only**. There are no passwords. To log in with Google you ne
 
 5. Run `php artisan config:clear` so the new values are picked up (re-run `php artisan config:cache` in production). Signing in with a Google email that matches a seeded user logs into that account; any other Google email creates a new merchant account and goes to onboarding.
 
+**Troubleshooting sign-in:** every failed Google callback is written to `storage/logs/laravel.log` (exception class, message, and the Google response body for HTTP failures). With `APP_ENV=local` the cause is also shown directly on the login page; production shows only the generic message. On Windows/Laragon the most common cause is `cURL error 60`: download [cacert.pem](https://curl.se/ca/cacert.pem) and point `curl.cainfo` and `openssl.cafile` at it in the CLI `php.ini`, then restart the server. Also check that the redirect URI in Google Cloud matches `APP_URL` + `/auth/google/callback` exactly (`localhost` and `127.0.0.1` are different URIs, and mixing them also loses the session state cookie).
+
 ## Environment variables
 
 Copy `.env.example` to `.env`. Never commit `.env`.

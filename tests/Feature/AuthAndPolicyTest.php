@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Socialite\Facades\Socialite;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -95,6 +96,16 @@ class AuthAndPolicyTest extends TestCase
         $this->get('/auth/google/redirect')
             ->assertRedirect(route('login'))
             ->assertSessionHas('notice');
+    }
+
+    #[Test]
+    public function failed_google_exchange_shows_the_cause_locally_and_redirects_to_login(): void
+    {
+        Socialite::shouldReceive('driver->user')->andThrow(new \RuntimeException('cURL error 60: SSL certificate problem'));
+
+        $this->get('/auth/google/callback')
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('notice', fn (string $n) => str_contains($n, 'cURL error 60'));
     }
 
     #[Test]
