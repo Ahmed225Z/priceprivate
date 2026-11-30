@@ -75,3 +75,7 @@ Not done: Livewire QuickPriceEditor (the editor is a plain form with JS), /style
 - Admin: new read-only المنتجات resource (name, merchant, price, external link with tooltip, visibility), filter "ليهم رابط خارجي بس".
 - Tests: ExternalProductLinkTest (8 tests): redirect when set, render when not, save/clear via quick editor, cross-merchant protection, Arabic validation message, valid link on create, store page linking, QR stays our URL. Full suite: 96 passed, 1359 assertions.
 - Not done: no per-product edit screen (links are edited in the quick editor only); the merchant's external site is not fetched/validated beyond URL shape.
+
+## Round 13: admin merchant edit mass-assignment
+- Merchant: status and is_verified added to $fillable (only the admin MerchantResource form writes them; onboarding and merchant forms use explicit keys).
+- Tests added to AdminPanelTest: merchant edit saves status + verification, plan edit, ad-slot edit, setting edit; every_admin_page_renders now includes /admin/products. Full suite: 100 passed, 1383 assertions.

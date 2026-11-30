@@ -39,6 +39,9 @@ class Merchant extends Model
         'working_hours',
         'default_qr_target_type',
         'default_qr_target_id',
+        // بيعدّلهم الأدمن بس من لوحة الإدارة (MerchantResource) — مفيش فورم عام بيكتبهم.
+        'status',
+        'is_verified',
     ];
 
     protected function casts(): array

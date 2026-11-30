@@ -46,7 +46,7 @@ class AdminPanelTest extends TestCase
     {
         Merchant::factory()->create();
         $this->actingAs($this->staff('admin'));
-        foreach (['merchants', 'reports', 'payments', 'subscriptions', 'ad-slots', 'plans', 'settings', 'activity-logs'] as $p) {
+        foreach (['merchants', 'products', 'reports', 'payments', 'subscriptions', 'ad-slots', 'plans', 'settings', 'activity-logs'] as $p) {
             $this->get('/admin/'.$p)->assertOk();
         }
     }
@@ -66,6 +66,62 @@ class AdminPanelTest extends TestCase
         $this->assertSame('actioned', $r->fresh()->status);
         $this->assertSame($mod->id, $r->fresh()->handled_by);
         $this->assertDatabaseHas('activity_log', ['event' => 'report.actioned', 'causer_id' => $mod->id]);
+    }
+
+    #[Test]
+    public function the_merchant_edit_form_saves_status_and_verification(): void
+    {
+        $m = Merchant::factory()->create(['status' => 'active', 'is_verified' => false]);
+        $admin = $this->staff('admin');
+
+        $this->actingAs($admin);
+        \Livewire\Livewire::test(\App\Filament\Resources\Merchants\Pages\ManageMerchants::class)
+            ->callTableAction('edit', $m, ['store_name' => 'محل جديد', 'status' => 'suspended', 'is_verified' => true]);
+
+        $this->assertSame('suspended', $m->fresh()->status);
+        $this->assertTrue((bool) $m->fresh()->is_verified);
+        $this->assertSame('محل جديد', $m->fresh()->store_name);
+        $this->assertDatabaseHas('activity_log', ['event' => 'merchant.updated', 'causer_id' => $admin->id]);
+    }
+
+    #[Test]
+    public function the_plan_edit_form_saves(): void
+    {
+        $plan = Plan::factory()->create();
+        $this->actingAs($this->staff('admin'));
+
+        \Livewire\Livewire::test(\App\Filament\Resources\Plans\Pages\ManagePlans::class)
+            ->callTableAction('edit', $plan, ['name' => 'برو معدّلة', 'price' => 250, 'duration_days' => 30, 'product_limit' => 50, 'is_active' => false]);
+
+        $this->assertSame('برو معدّلة', $plan->fresh()->name);
+        $this->assertSame(250.0, (float) $plan->fresh()->price);
+        $this->assertSame(50, (int) $plan->fresh()->product_limit);
+        $this->assertFalse((bool) $plan->fresh()->is_active);
+    }
+
+    #[Test]
+    public function the_ad_slot_edit_form_saves(): void
+    {
+        $slot = \App\Models\AdSlot::query()->create(['code' => 'list_footer', 'name' => 'الرئيسية أعلى', 'is_active' => false, 'type' => 'adsense', 'min_height' => 50]);
+        $this->actingAs($this->staff('admin'));
+
+        \Livewire\Livewire::test(\App\Filament\Resources\AdSlots\Pages\ManageAdSlots::class)
+            ->callTableAction('edit', $slot, ['name' => 'بنر الرئيسية', 'is_active' => true, 'type' => 'direct', 'adsense_code' => null, 'target_url' => 'https://example.com/ad', 'min_height' => 90, 'starts_at' => null, 'ends_at' => null]);
+
+        $this->assertSame('بنر الرئيسية', $slot->fresh()->name);
+        $this->assertSame('https://example.com/ad', $slot->fresh()->target_url);
+    }
+
+    #[Test]
+    public function the_setting_edit_form_saves(): void
+    {
+        $setting = \App\Models\Setting::query()->create(['key' => 'contact_email', 'value' => 'old@example.com']);
+        $this->actingAs($this->staff('admin'));
+
+        \Livewire\Livewire::test(\App\Filament\Resources\Settings\Pages\ManageSettings::class)
+            ->callTableAction('edit', $setting, ['value' => 'new@example.com']);
+
+        $this->assertSame('new@example.com', $setting->fresh()->value);
     }
 
     #[Test]
