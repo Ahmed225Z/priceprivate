@@ -13,7 +13,7 @@
     @include('public.ad', ['slot' => $adAfterFirst])
     <div class="list">
         @forelse ($products as $p)
-            <a href="{{ $p->publicUrl() }}"><span>{{ $p->name }}</span>
+            <a href="{{ $p->external_url ?? $p->publicUrl() }}"@if ($p->external_url) target="_blank" rel="noopener"@endif><span>{{ $p->name }}</span>
                 <strong>{{ $p->price !== null ? \App\Support\PriceFormatter::format($p->price).' جنيه' : 'غير متاح' }}</strong></a>
         @empty
             <p class="muted">مفيش منتجات هنا لسه.</p>

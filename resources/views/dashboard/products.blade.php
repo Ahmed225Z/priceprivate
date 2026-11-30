@@ -16,6 +16,7 @@
                             <span class="handle" aria-hidden="true">⋮⋮</span>
                             <span class="nm">{{ $p->name }}@if (! $p->is_visible) <span class="chip warn">مخفي</span>@endif</span>
                             <input name="prices[{{ $p->id }}]" inputmode="decimal" value="{{ $p->price }}" data-orig="{{ $p->price }}" placeholder="السعر" aria-label="سعر {{ $p->name }}">
+                            <input class="pe-link" name="links[{{ $p->id }}]" type="url" dir="ltr" value="{{ $p->external_url }}" data-orig="{{ $p->external_url }}" placeholder="رابط خارجي (اختياري)" aria-label="رابط خارجي {{ $p->name }}">
                             <div class="acts">
                                 <button type="submit" form="t-{{ $p->id }}">{{ $p->is_visible ? 'إخفاء' : 'إظهار' }}</button>
                                 <a href="{{ url('/qr/'.$p->public_code.'.png') }}" download>تحميل QR</a>
@@ -41,6 +42,7 @@
         @csrf
         <label class="field">اسم المنتج<input name="name" required></label>
         <label class="field">السعر<input name="price" inputmode="decimal"></label>
+        <label class="field">رابط خارجي (اختياري)<input type="url" name="external_url" dir="ltr" placeholder="https://example.com/product" value="{{ old('external_url') }}"><small class="muted">لو عندك موقع بتبيع عليه، كود QR هيوصّل الزبون لصفحة المنتج عندك بسعرك. سيبه فاضي لو مفيش موقع.</small></label>
         <label class="field">الوحدة<input name="unit" placeholder="كيلو، لتر..."></label>
         <label class="field">الصورة<input type="file" name="image" accept="image/*"></label>
         <label class="field">القسم

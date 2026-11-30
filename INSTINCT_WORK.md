@@ -67,3 +67,11 @@ Not done: Livewire QuickPriceEditor (the editor is a plain form with JS), /style
 - Marketing hero now shows a shelf label with a real QR (generated server side) next to a phone mock; added a proof strip.
 - Added /styleguide (noindex) with tokens and components.
 - Still not done: Lucide icon set, Livewire editor, full 320px audit, Lighthouse/LCP, legal texts, real photos, real payment gateways, phone scan, real Google login.
+
+## Round 12: optional external product link
+- products.external_url (nullable, 500): "رابط خارجي (اختياري)" in the merchant add form and per row in the quick price editor (saved by the same bulk form; empty clears it). Validated url:http,https with Arabic messages.
+- /p/{code} 302-redirects to the external URL when set (scan still tracked); renders the price page otherwise. Store page links those products out in a new tab.
+- QR content is unchanged: QrService::qrUrlForProduct() always returns our /p/{code}?s=qr, so printed labels never break when the link changes or is removed.
+- Admin: new read-only المنتجات resource (name, merchant, price, external link with tooltip, visibility), filter "ليهم رابط خارجي بس".
+- Tests: ExternalProductLinkTest (8 tests): redirect when set, render when not, save/clear via quick editor, cross-merchant protection, Arabic validation message, valid link on create, store page linking, QR stays our URL. Full suite: 96 passed, 1359 assertions.
+- Not done: no per-product edit screen (links are edited in the quick editor only); the merchant's external site is not fetched/validated beyond URL shape.

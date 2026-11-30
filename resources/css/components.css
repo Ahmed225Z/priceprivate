@@ -189,6 +189,7 @@
     .pe-row input { width: 100%; padding: var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); font: inherit; font-variant-numeric: tabular-nums; text-align: left; direction: ltr; }
     .pe-row input:focus { border-color: var(--brand); }
     .pe-row.changed input { background: var(--brand-50); border-color: var(--brand); }
+    .pe-row .pe-link { grid-column: 2 / 4; font-size: 13px; }
     .pe-row .acts { grid-column: 2 / 4; display: flex; gap: var(--s-3); font-size: 13px; }
     .pe-row .acts button, .pe-row .acts a { background: none; border: 0; color: var(--muted-3); padding: 0; cursor: pointer; text-decoration: underline; font: inherit; font-size: 13px; }
     .savebar { position: fixed; inset-inline: 0; bottom: 60px; z-index: 35; padding: var(--s-2) var(--s-4); background: var(--bg); border-top: 1px solid var(--border); }

@@ -42,6 +42,10 @@ class ProductController extends Controller
             'unit' => ['nullable', 'string', 'max:20'],
             'short_description' => ['nullable', 'string', 'max:140'],
             'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'external_url' => ['nullable', 'url:http,https', 'max:500'],
+        ], [
+            'external_url.url' => 'الرابط الخارجي لازم يكون رابط صحيح يبدأ بـ http أو https.',
+            'external_url.max' => 'الرابط طويل أوي.',
         ]);
 
         $product = $m->products()->create([
@@ -49,6 +53,7 @@ class ProductController extends Controller
             'category_id' => $data['category_id'] ?? null,
             'unit' => $data['unit'] ?? null,
             'short_description' => $data['short_description'] ?? null,
+            'external_url' => $data['external_url'] ?? null,
             'image_path' => $request->hasFile('image') ? $images->store($request->file('image'), 'products') : null,
             'is_visible' => true,
             'sort_order' => (int) $m->products()->max('sort_order') + 1,
@@ -99,15 +104,20 @@ class ProductController extends Controller
         $request->validate([
             'prices' => ['required', 'array'],
             'prices.*' => ['nullable', 'numeric', 'min:0', 'max:9999999999', 'decimal:0,2'],
+            'links' => ['sometimes', 'array'],
+            'links.*' => ['nullable', 'url:http,https', 'max:500'],
         ], [
             'prices.*.numeric' => 'السعر لازم يكون رقم.',
             'prices.*.min' => 'السعر مش ممكن يكون بالسالب.',
             'prices.*.max' => 'السعر كبير أوي.',
             'prices.*.decimal' => 'السعر ياخد منزلتين عشريتين بحد أقصى.',
+            'links.*.url' => 'الرابط الخارجي لازم يكون رابط صحيح يبدأ بـ http أو https.',
+            'links.*.max' => 'الرابط طويل أوي.',
         ]);
 
         $m = $request->user()->merchant;
-        $products = $m->products()->whereIn('id', array_keys($request->input('prices')))->get()->keyBy('id');
+        $ids = array_unique(array_merge(array_keys($request->input('prices')), array_keys($request->input('links', []))));
+        $products = $m->products()->whereIn('id', $ids)->get()->keyBy('id');
         $changed = 0;
 
         foreach ($request->input('prices') as $id => $value) {
@@ -117,10 +127,29 @@ class ProductController extends Controller
             }
         }
 
-        if ($changed > 0) {
+        // الروابط الخارجية: نفس الفورم بتحفظها مع الأسعار، والفاضي بيمسح الرابط.
+        $linksChanged = 0;
+        foreach ($request->input('links', []) as $id => $value) {
+            $product = $products->get((int) $id);
+            $new = trim((string) $value) === '' ? null : trim((string) $value);
+            if ($product && $product->external_url !== $new) {
+                $product->update(['external_url' => $new]);
+                $linksChanged++;
+            }
+        }
+
+        if ($changed > 0 || $linksChanged > 0) {
             $m->bumpCacheVersion();
         }
 
-        return back()->with('notice', "اتحفظ {$changed} سعر.");
+        $parts = [];
+        if ($changed > 0) {
+            $parts[] = "اتحفظ {$changed} سعر";
+        }
+        if ($linksChanged > 0) {
+            $parts[] = "اتحفظ {$linksChanged} رابط خارجي";
+        }
+
+        return back()->with('notice', $parts === [] ? 'مفيش حاجة اتغيّرت.' : implode('، ', $parts).'.');
     }
 }

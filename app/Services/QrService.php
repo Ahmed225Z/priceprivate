@@ -69,7 +69,16 @@ final class QrService
 
     public function forProduct(Product $p, QrOptions $o): string
     {
-        return $this->generate($p->publicUrl().'?s=qr', $o, $p->public_code);
+        return $this->generate($this->qrUrlForProduct($p), $o, $p->public_code);
+    }
+
+    /**
+     * الكود بيحمّل رابطنا دايمًا، حتى لو المنتج له رابط خارجي:
+     * التحويل لموقع التاجر بيحصل في صفحة المنتج، فالملصق المطبوع ما يبطّلش.
+     */
+    public function qrUrlForProduct(Product $p): string
+    {
+        return $p->publicUrl().'?s=qr';
     }
 
     public function forMerchant(Merchant $m, QrOptions $o): string

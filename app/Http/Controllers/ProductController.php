@@ -57,6 +57,12 @@ class ProductController extends Controller
         $request->attributes->set('scan.type', ShareTargetType::Product);
         $request->attributes->set('scan.target_id', $product->id);
 
+        // لو التاجر حاطط رابط خارجي للمنتج (بيبيع أونلاين)، نوصّل الزبون لموقعه.
+        // الكود المطبوع بيفضل بيشاور علينا، فمفيش ملصق بيبطّل لو الرابط اتغيّر أو اتشال.
+        if ($product->external_url) {
+            return redirect()->away($product->external_url);
+        }
+
         $related = $product->category_id
             ? Product::query()
                 ->where('category_id', $product->category_id)

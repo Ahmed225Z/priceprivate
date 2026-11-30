@@ -33,6 +33,7 @@ class Product extends Model
         'slug',
         'image_path',
         'short_description',
+        'external_url',
         'price',
         'currency',
         'unit',
