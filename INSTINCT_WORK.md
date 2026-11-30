@@ -83,3 +83,6 @@ Not done: Livewire QuickPriceEditor (the editor is a plain form with JS), /style
 ## Round 14: merchant panel redesign
 - Right-hand sidenav (RTL) from 900px up: store name, current plan chip, six sections, active one marked. Under 900px the top bar and bottom nav stay.
 - Prices page: «منتج جديد» button at the top opens the add form in a dialog; sticky toolbar with search, category chips (with counts) that combine with search, top «حفظ كل الأسعار» (desktop) or the bottom save bar (mobile); category shown on every row; Arabic empty state. Rows are one line on desktop. No data behaviour changed.
+
+## Round 15: add-product feedback
+- Successful add flashes a green «اتضاف المنتج: <name>» notice; the page reloads so the product is in the list. Failed add reopens the dialog with the error inside it and the typed values kept (limit error too).

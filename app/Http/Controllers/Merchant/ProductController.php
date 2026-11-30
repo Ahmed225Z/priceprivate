@@ -32,7 +32,7 @@ class ProductController extends Controller
 
         // Layer 2 of the limit check (SRS 7.5): enforced in the action as well as middleware.
         if (! $limits->canAdd($m)) {
-            return back()->withErrors(['name' => 'وصلت للحد الأقصى للمنتجات في خطتك.']);
+            return back()->withInput()->withErrors(['name' => 'وصلت للحد الأقصى للمنتجات في خطتك.']);
         }
 
         $data = $request->validate([
@@ -66,7 +66,7 @@ class ProductController extends Controller
         }
         $m->bumpCacheVersion();
 
-        return back();
+        return back()->with('notice', 'اتضاف المنتج: '.$product->name)->with('notice_kind', 'success');
     }
 
     public function reorder(Request $request, \App\Actions\ReorderProducts $action): \Illuminate\Http\JsonResponse

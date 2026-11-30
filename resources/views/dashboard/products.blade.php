@@ -52,12 +52,13 @@
         <form id="d-{{ $p->id }}" method="POST" action="{{ url('/dashboard/products/'.$p->public_code) }}">@csrf @method('DELETE')</form>
     @endforeach
 
-    <dialog class="nd" id="nd" @if ($errors->any() && old('name') !== null) data-open @endif>
+    <dialog class="nd" id="nd" @if ($errors->any() && session()->hasOldInput()) data-open @endif>
     <h2>منتج جديد</h2>
+    @if ($errors->any() && session()->hasOldInput())<div class="notice" role="alert" style="background:var(--danger-bg)">{{ $errors->first() }}</div>@endif
     <form method="POST" action="{{ url('/dashboard/products') }}" enctype="multipart/form-data">
         @csrf
-        <label class="field">اسم المنتج<input name="name" required></label>
-        <label class="field">السعر<input name="price" inputmode="decimal"></label>
+        <label class="field">اسم المنتج<input name="name" required value="{{ old('name') }}"></label>
+        <label class="field">السعر<input name="price" inputmode="decimal" value="{{ old('price') }}"></label>
         <label class="field">رابط خارجي (اختياري)<input type="url" name="external_url" dir="ltr" placeholder="https://example.com/product" value="{{ old('external_url') }}"><small class="muted">لو عندك موقع بتبيع عليه، كود QR هيوصّل الزبون لصفحة المنتج عندك بسعرك. سيبه فاضي لو مفيش موقع.</small></label>
         <label class="field">الوحدة<input name="unit" placeholder="كيلو، لتر..."></label>
         <label class="field">الصورة<input type="file" name="image" accept="image/*"></label>

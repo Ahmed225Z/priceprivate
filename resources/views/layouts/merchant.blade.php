@@ -38,7 +38,7 @@
         <div class="mx-main">
             <div class="mx-top"><b>{{ $mx?->store_name }}</b><a class="muted" href="{{ url('/dashboard/subscription') }}">الاشتراك</a></div>
             <div class="mx">
-                @if (session('notice'))<div class="notice">{{ session('notice') }}</div>@endif
+                @if (session('notice'))<div class="notice {{ session('notice_kind') === 'success' ? 'success' : '' }}" role="status">{{ session('notice') }}</div>@endif
                 @if ($errors->any())<div class="notice" style="background:var(--danger-bg)">{{ $errors->first() }}</div>@endif
                 @yield('content')
             </div>

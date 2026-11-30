@@ -123,4 +123,16 @@ class ExternalProductLinkTest extends TestCase
         $this->assertSame($p->publicUrl().'?s=qr', app(QrService::class)->qrUrlForProduct($p));
         $this->assertStringNotContainsString('shop.example.com', app(QrService::class)->qrUrlForProduct($p));
     }
+
+    #[Test]
+    public function adding_a_product_flashes_a_success_notice_and_failures_keep_input(): void
+    {
+        $m = Merchant::factory()->create();
+
+        $this->actingAs($m->user)->post('/dashboard/products', ['name' => 'سكر 1 كيلو', 'price' => '38'])
+            ->assertRedirect()->assertSessionHas('notice', 'اتضاف المنتج: سكر 1 كيلو');
+
+        $this->actingAs($m->user)->post('/dashboard/products', ['name' => 'شاي', 'external_url' => 'مش-رابط'])
+            ->assertSessionHasErrors('external_url')->assertSessionHasInput('name', 'شاي');
+    }
 }
