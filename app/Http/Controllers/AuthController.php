@@ -67,18 +67,23 @@ class AuthController extends Controller
                 'error_code' => $code,
             ]);
 
-            // Full detail (message + body) kept out of the log, retrievable by incident id.
+            // Incident record: allowlisted fields only. Raw message and provider body are
+            // stored only in the local environment, never in a production cache/database.
             try {
-                Cache::put('oauth_incident:'.$incident, [
+                $record = [
                     'provider' => $provider,
                     'exception' => $e::class,
-                    'message' => $e->getMessage(),
                     'http_status' => $status,
-                    'response_body' => $e instanceof RequestException && $e->hasResponse()
-                        ? mb_substr((string) $e->getResponse()->getBody(), 0, 4000)
-                        : null,
+                    'error_code' => $code,
                     'at' => now()->toIso8601String(),
-                ], now()->addDays(7));
+                ];
+                if (app()->environment('local')) {
+                    $record['message'] = $e->getMessage();
+                    $record['response_body'] = $e instanceof RequestException && $e->hasResponse()
+                        ? mb_substr((string) $e->getResponse()->getBody(), 0, 4000)
+                        : null;
+                }
+                Cache::put('oauth_incident:'.$incident, $record, now()->addDays(7));
             } catch (\Throwable) {
                 // detail store failed; the safe log line still identifies the incident
             }
