@@ -41,6 +41,7 @@ git checkout instinct-work
 composer install
 cp .env.example .env
 php artisan key:generate
+php artisan filament:assets   # publishes the admin panel CSS/JS into public/ - without it /admin shows an unstyled spinner
 
 touch database/database.sqlite      # only for the default SQLite setup
 php artisan migrate --seed
@@ -51,6 +52,8 @@ npm run build
 php artisan serve                    # http://127.0.0.1:8000
 php artisan queue:work               # separate terminal, sends the payment confirmation email
 ```
+
+After every `git pull` that touches the UI: `npm install && npm run build` (and `php artisan filament:assets` if Filament was updated; it runs automatically with `composer install/update`). If the admin ever renders as a bare white page with a loading arc, the published assets are missing or stale: run `php artisan filament:assets` then `php artisan optimize:clear`.
 
 Seeding creates plans, ad slots, settings, an admin user (`admin@priceprivate.test`) and, in the `local` or `staging` environment, a demo merchant (`demo@priceprivate.test`, store slug `el-amana`).
 
@@ -149,7 +152,7 @@ Status per round is kept in [INSTINCT_WORK.md](INSTINCT_WORK.md). The spec is [S
 
 ## ملخص بالعربي
 
-«السعر مش ع الخاص» منصة للتجار الصغار في مصر: التاجر يعمل قائمة أسعار واحدة ويحدّثها من موبايله، ويطبع كود QR ثابت. الزبون يمسح الكود ويشوف السعر الحالي من غير تطبيق ولا تسجيل. المشروع Laravel 12 مع لوحة إدارة Filament وواجهة عربية RTL. التشغيل: `composer install` ثم `npm install && npm run build` ثم `php artisan migrate --seed` ثم `php artisan serve`. الاختبارات: 84 اختبار نجحوا على MariaDB. الدخول بجوجل فقط، والدفع الحقيقي (Paymob/Fawry) لسه ما اتعملش، ونصوص الشروط والخصوصية مكانها مؤقت. باقي الحدود في قسم Known limits.
+«السعر مش ع الخاص» منصة للتجار الصغار في مصر: التاجر يعمل قائمة أسعار واحدة ويحدّثها من موبايله، ويطبع كود QR ثابت. الزبون يمسح الكود ويشوف السعر الحالي من غير تطبيق ولا تسجيل. المشروع Laravel 12 مع لوحة إدارة Filament وواجهة عربية RTL. التشغيل: `composer install` ثم `php artisan filament:assets` ثم `npm install && npm run build` ثم `php artisan migrate --seed` ثم `php artisan serve`. الاختبارات: 84 اختبار نجحوا على MariaDB. الدخول بجوجل فقط، والدفع الحقيقي (Paymob/Fawry) لسه ما اتعملش، ونصوص الشروط والخصوصية مكانها مؤقت. باقي الحدود في قسم Known limits.
 
 ## License
 
