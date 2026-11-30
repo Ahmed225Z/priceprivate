@@ -111,6 +111,8 @@ class AuthAndPolicyTest extends TestCase
             ->assertRedirect(route('login'))
             ->assertSessionHas('notice', function (string $n) {
                 return str_contains($n, 'مقدرناش نكمل تسجيل الدخول')
+                    && str_contains($n, 'رقم البلاغ')
+                    && str_contains($n, 'RuntimeException')
                     && ! str_contains($n, 'cURL error 60');
             });
 
@@ -140,7 +142,11 @@ class AuthAndPolicyTest extends TestCase
                 && ! str_contains($json, 'The OAuth client');
         });
 
-        $this->assertStringNotContainsString('secret-xyz', (string) session('notice'));
+        $notice = (string) session('notice');
+        $this->assertStringContainsString('invalid_client', $notice);
+        $this->assertStringContainsString('HTTP 401', $notice);
+        $this->assertStringNotContainsString('secret-xyz', $notice);
+        $this->assertStringNotContainsString('The OAuth client', $notice);
     }
 
     #[Test]

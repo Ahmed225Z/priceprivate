@@ -85,7 +85,13 @@ class AuthController extends Controller
 
             $notice = 'مقدرناش نكمل تسجيل الدخول. جرّب تاني.';
             if (app()->environment('local', 'testing')) {
-                $notice .= " لو المشكلة استمرت، ابعت الرقم ده للمطور: {$incident}";
+                // Safe allowlisted fields only: error code, HTTP status, exception class. Never the raw message or body.
+                $safe = array_values(array_filter([
+                    $code,
+                    $status ? "HTTP {$status}" : null,
+                    (new \ReflectionClass($e))->getShortName(),
+                ]));
+                $notice .= ($safe ? ' ('.implode(' · ', $safe).')' : '')." · رقم البلاغ: {$incident}";
             }
 
             return redirect()->route('login')->with('notice', $notice);
