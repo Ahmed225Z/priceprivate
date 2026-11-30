@@ -105,6 +105,7 @@ class AuthAndPolicyTest extends TestCase
     #[Test]
     public function failed_google_exchange_shows_only_an_incident_id_and_keeps_raw_error_out(): void
     {
+        $this->app['env'] = 'local';
         Socialite::shouldReceive('driver->user')->andThrow(new \RuntimeException('cURL error 60: SSL certificate problem'));
 
         $this->get('/auth/google/callback')
@@ -119,6 +120,37 @@ class AuthAndPolicyTest extends TestCase
         $incident = Cache::get('oauth_incident:'.Str::after(session('notice'), ': '));
         $this->assertNotNull($incident);
         $this->assertSame('cURL error 60: SSL certificate problem', $incident['message']);
+    }
+
+    #[Test]
+    public function production_incident_record_has_no_raw_message_or_provider_body(): void
+    {
+        $this->app['env'] = 'production';
+        $body = json_encode(['error' => 'invalid_client', 'error_description' => 'secret-xyz']);
+        $request = new \GuzzleHttp\Psr7\Request('POST', 'https://oauth2.googleapis.com/token');
+        $ex = new ClientException('Client error: raw-msg-123', $request, new \GuzzleHttp\Psr7\Response(401, [], $body));
+        Socialite::shouldReceive('driver->user')->andThrow($ex);
+
+        $this->get('/auth/google/callback')->assertRedirect(route('login'));
+        $this->assertStringNotContainsString('رقم البلاغ', (string) session('notice'));
+
+        $found = false;
+        $store = Cache::getStore();
+        $reflect = $store instanceof \Illuminate\Cache\ArrayStore ? $store : null;
+        $this->assertNotNull($reflect);
+        $rows = (new \ReflectionProperty($reflect, 'storage'))->getValue($reflect);
+        foreach ($rows as $key => $item) {
+            if (str_contains($key, 'oauth_incident:')) {
+                $found = true;
+                $json = json_encode($item['value']);
+                $this->assertStringNotContainsString('raw-msg-123', $json);
+                $this->assertStringNotContainsString('secret-xyz', $json);
+                $this->assertArrayNotHasKey('message', $item['value']);
+                $this->assertArrayNotHasKey('response_body', $item['value']);
+                $this->assertSame('invalid_client', $item['value']['error_code']);
+            }
+        }
+        $this->assertTrue($found);
     }
 
     #[Test]
