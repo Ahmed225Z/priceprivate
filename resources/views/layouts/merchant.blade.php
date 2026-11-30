@@ -17,7 +17,7 @@
     @endif
     @php($path = request()->path())
     @php($mx = auth()->user()->merchant)
-    @php($mxPlan = $mx ? app(\App\Services\SubscriptionService::class)->currentPlan($mx) : null)
+    @php($mxPlan = $mx ? ($mx->activeSubscription()->with('plan')->first()?->plan ?? \App\Models\Plan::where('code', \App\Models\Plan::FREE)->first()) : null)
     @php($items = [
         ['dashboard', 'الرئيسية', 'store', $path === 'dashboard'],
         ['dashboard/products', 'الأسعار', 'tag', str_starts_with($path, 'dashboard/products')],
