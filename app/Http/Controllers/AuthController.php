@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Merchants\FindOrCreateUser;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,9 +22,15 @@ class AuthController extends Controller
         ]);
     }
 
-    public function redirect(string $provider): SymfonyRedirect
+    public function redirect(string $provider): SymfonyRedirect|RedirectResponse
     {
         $this->guard($provider);
+
+        if (! config("services.{$provider}.client_id") || ! config("services.{$provider}.client_secret")) {
+            $name = $provider === 'google' ? 'جوجل' : 'فيسبوك';
+
+            return redirect()->route('login')->with('notice', "تسجيل الدخول بـ{$name} مش متظبط لسه: مفاتيح OAuth ناقصة في ملف .env. شوف README (Google OAuth setup).");
+        }
 
         return Socialite::driver($provider)->redirect();
     }
@@ -44,6 +51,24 @@ class AuthController extends Controller
         request()->session()->regenerate();
 
         return redirect($user->merchant()->exists() ? '/dashboard' : '/onboarding');
+    }
+
+    public function devLogin(string $user): RedirectResponse
+    {
+        abort_unless(app()->environment('local', 'testing'), 404);
+
+        $email = match ($user) {
+            'admin' => 'admin@priceprivate.test',
+            'merchant' => 'demo@priceprivate.test',
+            default => abort(404),
+        };
+
+        $model = User::query()->where('email', $email)->firstOrFail();
+
+        Auth::login($model, remember: true);
+        request()->session()->regenerate();
+
+        return redirect($user === 'admin' ? '/admin' : '/dashboard');
     }
 
     public function logout(Request $request): RedirectResponse

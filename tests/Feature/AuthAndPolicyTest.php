@@ -9,6 +9,7 @@ use App\Models\Merchant;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -83,5 +84,34 @@ class AuthAndPolicyTest extends TestCase
     {
         $this->get('/login')->assertOk()->assertSee('الدخول بجوجل')->assertDontSee('الدخول بفيسبوك');
         $this->get('/auth/facebook/redirect')->assertNotFound();
+    }
+
+    #[Test]
+    public function google_redirect_without_credentials_shows_a_notice_instead_of_google_error(): void
+    {
+        config()->set('services.google.client_id', null);
+        config()->set('services.google.client_secret', null);
+
+        $this->get('/auth/google/redirect')
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('notice');
+    }
+
+    #[Test]
+    public function dev_login_signs_in_seeded_users_and_rejects_unknown_names(): void
+    {
+        $merchantUser = User::factory()->create(['email' => 'demo@priceprivate.test', 'role' => User::ROLE_MERCHANT]);
+        Merchant::factory()->create(['user_id' => $merchantUser->id]);
+
+        $this->get('/dev/login/merchant')->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($merchantUser);
+
+        Auth::logout();
+
+        $admin = User::factory()->create(['email' => 'admin@priceprivate.test', 'role' => User::ROLE_ADMIN]);
+        $this->get('/dev/login/admin')->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($admin);
+
+        $this->get('/dev/login/nobody')->assertNotFound();
     }
 }

@@ -40,6 +40,11 @@ Route::get('/auth/{provider}/redirect', [AuthController::class, 'redirect'])->wh
 Route::get('/auth/{provider}/callback', [AuthController::class, 'callback'])->whereIn('provider', ['google', 'facebook']);
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+// Dev-only sign-in for local testing without Google credentials. Never registered in production.
+if (app()->environment('local', 'testing')) {
+    Route::get('/dev/login/{user}', [AuthController::class, 'devLogin'])->whereIn('user', ['merchant', 'admin'])->name('dev.login');
+}
+
 Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding');
     Route::post('/onboarding', [OnboardingController::class, 'store']);

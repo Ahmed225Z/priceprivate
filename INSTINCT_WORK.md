@@ -1,8 +1,8 @@
 # instinct-work: current summary
 
-Branch only; develop is untouched. 84 tests pass on MariaDB 10.11.9 (1311 assertions). On SQLite without PHP intl the 4 admin tests fail and the rest pass.
+Branch only; develop is untouched. 86 tests pass on MariaDB 10.11.9 (1325 assertions). On SQLite without PHP intl the 4 admin tests fail and the rest pass.
 
-**Built:** Google login (Facebook behind a setting), onboarding, categories and products with WebP images, bulk price editor (search, sort), QR studio with live preview, print studio (label sheet, store card, shelf talker, table stand, poster, mPDF), public product/store/category pages, subscriptions and mock payment gateway (HMAC, idempotent, grace, auto-hide), invoice PDF, queued confirmation email, Filament admin at /admin (merchants, reports, payments, subscriptions, ad slots, plans, settings, activity log, impersonation, funnel widgets), marketing site and /styleguide, SEO files and security headers, README with screenshots.
+**Built:** Google login (Facebook behind a setting), onboarding, categories and products with WebP images, bulk price editor (search, sort), QR studio with live preview, print studio (label sheet, store card, shelf talker, table stand, poster, mPDF), public product/store/category pages, subscriptions and mock payment gateway (HMAC, idempotent, grace, auto-hide), invoice PDF, queued confirmation email, Filament admin at /admin (merchants, reports, payments, subscriptions, ad slots, plans, settings, activity log, impersonation, funnel widgets), marketing site and /styleguide, SEO files and security headers, README with screenshots. Missing Google credentials now show a clear notice on /login instead of a Google error, and dev-only local sign-in routes (/dev/login/merchant, /dev/login/admin) exist only in local/testing envs.
 
 **Unverified or not built:** real Paymob/Fawry, phone scan of a printed QR, real Google login, real MySQL 8 (MariaDB used), 3G/Lighthouse/LCP/size checks, SortableJS CDN in a browser, Livewire editor, full icon set, 320px audit of every page, legal texts, real photos.
 

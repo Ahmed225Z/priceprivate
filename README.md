@@ -54,7 +54,24 @@ php artisan queue:work               # separate terminal, sends the payment conf
 
 Seeding creates plans, ad slots, settings, an admin user (`admin@priceprivate.test`) and, in the `local` or `staging` environment, a demo merchant (`demo@priceprivate.test`, store slug `el-amana`).
 
-Sign-in is **Google only**. There are no passwords. To log in you need Google OAuth credentials (below), and the Google account email must match the seeded user.
+Sign-in is **Google only**. There are no passwords. To log in with Google you need OAuth credentials (setup below). When the credentials are missing, the app shows a clear message on the login page instead of sending you to a Google error page.
+
+**Local sign-in without Google:** with `APP_ENV=local`, the login page shows two dev-only buttons to sign in as the seeded demo merchant or the admin (`/dev/login/merchant`, `/dev/login/admin`). These routes are registered only in `local` and `testing` and return 404 in production.
+
+### Google OAuth setup (Google Cloud Console)
+
+1. Create a project in [Google Cloud Console](https://console.cloud.google.com/), then open **APIs & Services → OAuth consent screen**. Choose **External**, fill in the app name and support email, save, and add your Google account under **Test users**.
+2. Open **APIs & Services → Credentials → Create Credentials → OAuth client ID**, application type **Web application**.
+3. Under **Authorized redirect URIs** add `http://localhost:8000/auth/google/callback` (it must be `APP_URL` + the callback path `/auth/google/callback`; add the production URL there too when you deploy).
+4. Copy the client ID and secret into `.env`:
+
+   ```dotenv
+   GOOGLE_CLIENT_ID=your-client-id
+   GOOGLE_CLIENT_SECRET=your-client-secret
+   GOOGLE_REDIRECT_URI=/auth/google/callback
+   ```
+
+5. Run `php artisan config:clear` so the new values are picked up (re-run `php artisan config:cache` in production). Signing in with a Google email that matches a seeded user logs into that account; any other Google email creates a new merchant account and goes to onboarding.
 
 ## Environment variables
 
