@@ -1,20 +1,34 @@
 @extends('layouts.merchant')
 @section('title', 'الأسعار')
 @section('content')
-    <h1>الأسعار</h1>
-    <div class="pe-search"><input class="input" id="pe-q" type="search" placeholder="دوّر على منتج" aria-label="بحث"></div>
+    <div class="page-head">
+        <h1>الأسعار</h1>
+        <button type="button" class="btn" id="nd-open"><x-ui.icon name="plus" :size="18" /> منتج جديد</button>
+    </div>
+    <div class="pe-tools">
+        <div class="pe-tools-row">
+            <input class="input" id="pe-q" type="search" placeholder="دوّر على منتج" aria-label="بحث">
+            <button class="btn" type="submit" form="pe-form" id="pe-save-top">حفظ كل الأسعار <span id="pe-count-top"></span></button>
+        </div>
+        <div class="pe-chips" role="group" aria-label="فلتر القسم">
+            <button type="button" class="pe-chip" data-cat="" aria-pressed="true">كل الأقسام ({{ $products->count() }})</button>
+            @foreach ($products->groupBy(fn ($p) => $p->category?->name ?? 'بدون قسم') as $cat => $items)
+                <button type="button" class="pe-chip" data-cat="{{ $cat }}" aria-pressed="false">{{ $cat }} ({{ $items->count() }})</button>
+            @endforeach
+        </div>
+    </div>
 
     <form method="POST" action="{{ url('/dashboard/products/prices') }}" id="pe-form">
         @csrf
         @php($groups = $products->groupBy(fn ($p) => $p->category?->name ?? 'بدون قسم'))
         @forelse ($groups as $cat => $items)
-            <div class="pe-group">
+            <div class="pe-group" data-cat="{{ $cat }}">
                 <div class="pe-cat">{{ $cat }} <span class="muted">({{ $items->count() }})</span></div>
                 <div class="pe-list">
                     @foreach ($items as $p)
-                        <div class="pe-row" data-id="{{ $p->id }}" data-name="{{ $p->name }}">
+                        <div class="pe-row" data-id="{{ $p->id }}" data-name="{{ $p->name }}" data-cat="{{ $cat }}">
                             <span class="handle" aria-hidden="true">⋮⋮</span>
-                            <span class="nm">{{ $p->name }}@if (! $p->is_visible) <span class="chip warn">مخفي</span>@endif</span>
+                            <span class="nm">{{ $p->name }}<span class="cat-chip">{{ $cat }}</span>@if (! $p->is_visible) <span class="chip warn">مخفي</span>@endif</span>
                             <input name="prices[{{ $p->id }}]" inputmode="decimal" value="{{ $p->price }}" data-orig="{{ $p->price }}" placeholder="السعر" aria-label="سعر {{ $p->name }}">
                             <input class="pe-link" name="links[{{ $p->id }}]" type="url" dir="ltr" value="{{ $p->external_url }}" data-orig="{{ $p->external_url }}" placeholder="رابط خارجي (اختياري)" aria-label="رابط خارجي {{ $p->name }}">
                             <div class="acts">
@@ -29,6 +43,7 @@
         @empty
             <div class="empty">لسه مفيش منتجات. ضيف أول منتج من تحت.</div>
         @endforelse
+        <div class="empty pe-empty" id="pe-none" hidden>مفيش منتجات مطابقة. جرّب كلمة تانية أو اختار «كل الأقسام».</div>
         <div class="savebar"><button class="btn" id="pe-save" type="submit">حفظ كل الأسعار <span id="pe-count"></span></button></div>
     </form>
 
@@ -37,8 +52,9 @@
         <form id="d-{{ $p->id }}" method="POST" action="{{ url('/dashboard/products/'.$p->public_code) }}">@csrf @method('DELETE')</form>
     @endforeach
 
-    <h2 style="font-size:18px;margin-top:var(--s-8)">منتج جديد</h2>
-    <form class="card" method="POST" action="{{ url('/dashboard/products') }}" enctype="multipart/form-data">
+    <dialog class="nd" id="nd" @if ($errors->any() && old('name') !== null) data-open @endif>
+    <h2>منتج جديد</h2>
+    <form method="POST" action="{{ url('/dashboard/products') }}" enctype="multipart/form-data">
         @csrf
         <label class="field">اسم المنتج<input name="name" required></label>
         <label class="field">السعر<input name="price" inputmode="decimal"></label>
@@ -49,7 +65,9 @@
             <select name="category_id"><option value="">بدون قسم</option>@foreach ($categories as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select>
         </label>
         <button class="btn">إضافة</button>
+        <button class="btn outline" type="button" id="nd-close">إلغاء</button>
     </form>
+    </dialog>
 
     @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
@@ -59,6 +77,7 @@
             function refresh() {
                 var n = document.querySelectorAll('.pe-row.changed').length;
                 count.textContent = n ? '(' + n + ' اتغيّر)' : '';
+                document.getElementById('pe-count-top').textContent = count.textContent;
             }
             document.querySelectorAll('.pe-row input').forEach(function (i) {
                 i.addEventListener('input', function () {
@@ -66,10 +85,31 @@
                     refresh();
                 });
             });
-            document.getElementById('pe-q').addEventListener('input', function (e) {
-                var q = e.target.value.trim();
-                document.querySelectorAll('.pe-row').forEach(function (r) { r.hidden = q && r.dataset.name.indexOf(q) === -1; });
+            var cat = '';
+            function applyFilter() {
+                var q = document.getElementById('pe-q').value.trim();
+                var shown = 0;
+                document.querySelectorAll('.pe-row').forEach(function (r) {
+                    var ok = (!q || r.dataset.name.indexOf(q) !== -1) && (!cat || r.dataset.cat === cat);
+                    r.hidden = !ok; if (ok) shown++;
+                });
+                document.querySelectorAll('.pe-group').forEach(function (g) {
+                    g.hidden = !g.querySelector('.pe-row:not([hidden])');
+                });
+                document.getElementById('pe-none').hidden = shown > 0;
+            }
+            document.getElementById('pe-q').addEventListener('input', applyFilter);
+            document.querySelectorAll('.pe-chip').forEach(function (c) {
+                c.addEventListener('click', function () {
+                    cat = c.dataset.cat;
+                    document.querySelectorAll('.pe-chip').forEach(function (x) { x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
+                    applyFilter();
+                });
             });
+            var nd = document.getElementById('nd');
+            document.getElementById('nd-open').addEventListener('click', function () { nd.showModal(); });
+            document.getElementById('nd-close').addEventListener('click', function () { nd.close(); });
+            if (nd.hasAttribute('data-open')) nd.showModal();
             if (window.Sortable) {
                 document.querySelectorAll('.pe-list').forEach(function (el) {
                     Sortable.create(el, { animation: 150, handle: '.handle', onEnd: function () {

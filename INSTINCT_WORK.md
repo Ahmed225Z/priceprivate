@@ -79,3 +79,7 @@ Not done: Livewire QuickPriceEditor (the editor is a plain form with JS), /style
 ## Round 13: admin merchant edit mass-assignment
 - Merchant: status and is_verified added to $fillable (only the admin MerchantResource form writes them; onboarding and merchant forms use explicit keys).
 - Tests added to AdminPanelTest: merchant edit saves status + verification, plan edit, ad-slot edit, setting edit; every_admin_page_renders now includes /admin/products. Full suite: 100 passed, 1383 assertions.
+
+## Round 14: merchant panel redesign
+- Right-hand sidenav (RTL) from 900px up: store name, current plan chip, six sections, active one marked. Under 900px the top bar and bottom nav stay.
+- Prices page: «منتج جديد» button at the top opens the add form in a dialog; sticky toolbar with search, category chips (with counts) that combine with search, top «حفظ كل الأسعار» (desktop) or the bottom save bar (mobile); category shown on every row; Arabic empty state. Rows are one line on desktop. No data behaviour changed.
