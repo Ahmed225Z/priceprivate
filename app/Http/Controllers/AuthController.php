@@ -11,8 +11,11 @@ use GuzzleHttp\Exception\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 
 class AuthController extends Controller
@@ -44,18 +47,45 @@ class AuthController extends Controller
         try {
             $social = Socialite::driver($provider)->user();
         } catch (\Throwable $e) {
+            $incident = (string) Str::uuid();
+            $status = null;
+            $code = null;
+
+            if ($e instanceof RequestException && $e->hasResponse()) {
+                $status = $e->getResponse()->getStatusCode();
+                $code = self::oauthErrorCode((string) $e->getResponse()->getBody());
+            } elseif ($e instanceof InvalidStateException) {
+                $code = 'invalid_state';
+            }
+
+            // Safe allowlist only: nothing user- or provider-supplied goes to the log.
             Log::error('Social login callback failed', [
+                'incident' => $incident,
                 'provider' => $provider,
                 'exception' => $e::class,
-                'message' => $e->getMessage(),
-                'response_body' => $e instanceof RequestException && $e->hasResponse()
-                    ? (string) $e->getResponse()->getBody()
-                    : null,
+                'http_status' => $status,
+                'error_code' => $code,
             ]);
+
+            // Full detail (message + body) kept out of the log, retrievable by incident id.
+            try {
+                Cache::put('oauth_incident:'.$incident, [
+                    'provider' => $provider,
+                    'exception' => $e::class,
+                    'message' => $e->getMessage(),
+                    'http_status' => $status,
+                    'response_body' => $e instanceof RequestException && $e->hasResponse()
+                        ? mb_substr((string) $e->getResponse()->getBody(), 0, 4000)
+                        : null,
+                    'at' => now()->toIso8601String(),
+                ], now()->addDays(7));
+            } catch (\Throwable) {
+                // detail store failed; the safe log line still identifies the incident
+            }
 
             $notice = 'مقدرناش نكمل تسجيل الدخول. جرّب تاني.';
             if (app()->environment('local', 'testing')) {
-                $notice .= ' السبب: '.$e->getMessage();
+                $notice .= " لو المشكلة استمرت، ابعت الرقم ده للمطور: {$incident}";
             }
 
             return redirect()->route('login')->with('notice', $notice);
@@ -94,6 +124,14 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    /** Extract only the enumerated OAuth error code (e.g. invalid_client), never the free-text description. */
+    private static function oauthErrorCode(string $body): ?string
+    {
+        $error = data_get(json_decode($body, true), 'error');
+
+        return is_string($error) && preg_match('/^[a-z_]{2,40}$/', $error) ? $error : null;
     }
 
     private function guard(string $provider): void

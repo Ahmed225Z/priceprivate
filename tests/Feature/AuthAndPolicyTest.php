@@ -8,8 +8,12 @@ use App\Actions\Merchants\FindOrCreateUser;
 use App\Models\Merchant;
 use App\Models\Product;
 use App\Models\User;
+use GuzzleHttp\Exception\ClientException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -99,13 +103,44 @@ class AuthAndPolicyTest extends TestCase
     }
 
     #[Test]
-    public function failed_google_exchange_shows_the_cause_locally_and_redirects_to_login(): void
+    public function failed_google_exchange_shows_only_an_incident_id_and_keeps_raw_error_out(): void
     {
         Socialite::shouldReceive('driver->user')->andThrow(new \RuntimeException('cURL error 60: SSL certificate problem'));
 
         $this->get('/auth/google/callback')
             ->assertRedirect(route('login'))
-            ->assertSessionHas('notice', fn (string $n) => str_contains($n, 'cURL error 60'));
+            ->assertSessionHas('notice', function (string $n) {
+                return str_contains($n, 'مقدرناش نكمل تسجيل الدخول')
+                    && ! str_contains($n, 'cURL error 60');
+            });
+
+        $incident = Cache::get('oauth_incident:'.Str::after(session('notice'), ': '));
+        $this->assertNotNull($incident);
+        $this->assertSame('cURL error 60: SSL certificate problem', $incident['message']);
+    }
+
+    #[Test]
+    public function oauth_http_failure_logs_status_and_code_but_not_the_response_body(): void
+    {
+        $body = json_encode(['error' => 'invalid_client', 'error_description' => 'The OAuth client was not found. secret-xyz']);
+        $request = new \GuzzleHttp\Psr7\Request('POST', 'https://oauth2.googleapis.com/token');
+        $ex = new ClientException('Client error: 401', $request, new \GuzzleHttp\Psr7\Response(401, [], $body));
+        Socialite::shouldReceive('driver->user')->andThrow($ex);
+
+        Log::spy();
+
+        $this->get('/auth/google/callback')->assertRedirect(route('login'));
+
+        Log::shouldHaveReceived('error')->withArgs(function (string $message, array $context) {
+            $json = json_encode($context);
+
+            return $context['http_status'] === 401
+                && $context['error_code'] === 'invalid_client'
+                && ! str_contains($json, 'secret-xyz')
+                && ! str_contains($json, 'The OAuth client');
+        });
+
+        $this->assertStringNotContainsString('secret-xyz', (string) session('notice'));
     }
 
     #[Test]
