@@ -6,14 +6,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PHP="${PHP:-/opt/cpanel/ea-php84/root/usr/bin/php}"
-COMPOSER_BIN="${COMPOSER_BIN:-/opt/cpanel/composer/bin/composer}"
+if [ -z "${COMPOSER_BIN:-}" ]; then
+  for c in /usr/local/bin/composer /opt/cpanel/composer/bin/composer "$(command -v composer 2>/dev/null || true)" "$HOME/composer.phar"; do
+    if [ -n "$c" ] && [ -f "$c" ]; then COMPOSER_BIN="$c"; break; fi
+  done
+fi
+COMPOSER_BIN="${COMPOSER_BIN:-}"
 LOG=storage/logs/deploy.log
 mkdir -p storage/logs
 exec > >(tee -a "$LOG") 2>&1
 echo "=== deploy $(date -u +%FT%TZ) commit $(git rev-parse --short HEAD 2>/dev/null || echo ?) ==="
 
 [ -x "$PHP" ] || { echo "ERROR: PHP 8.4 not found at $PHP. Install ea-php84 / pick 8.4 in MultiPHP Manager."; exit 1; }
-[ -f "$COMPOSER_BIN" ] || { echo "ERROR: composer not found at $COMPOSER_BIN."; exit 1; }
+[ -n "$COMPOSER_BIN" ] && [ -f "$COMPOSER_BIN" ] || { echo "ERROR: composer not found (tried /usr/local/bin/composer, /opt/cpanel/composer/bin/composer, PATH, ~/composer.phar)."; exit 1; }
+echo "using composer $COMPOSER_BIN"
 [ -f .env ] || { echo "ERROR: .env is missing. Create it from .env.example first."; exit 1; }
 
 # Never use whatever `php` is on PATH (the CLI default can be 8.2). Put the chosen PHP first so
