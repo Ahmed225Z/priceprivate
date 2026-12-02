@@ -16,6 +16,12 @@ echo "=== deploy $(date -u +%FT%TZ) commit $(git rev-parse --short HEAD 2>/dev/n
 [ -f "$COMPOSER_BIN" ] || { echo "ERROR: composer not found at $COMPOSER_BIN."; exit 1; }
 [ -f .env ] || { echo "ERROR: .env is missing. Create it from .env.example first."; exit 1; }
 
+# Never use whatever `php` is on PATH (the CLI default can be 8.2). Put the chosen PHP first so
+# composer scripts and any child `php` call use it too.
+export PATH="$(dirname "$PHP"):$PATH"
+"$PHP" -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);' || { echo "ERROR: $PHP is $("$PHP" -r 'echo PHP_VERSION;'), need 8.4+."; exit 1; }
+echo "using PHP $("$PHP" -r 'echo PHP_VERSION;') at $PHP"
+
 mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/app/public bootstrap/cache
 chmod -R u+rwX,g+rX storage bootstrap/cache
 
