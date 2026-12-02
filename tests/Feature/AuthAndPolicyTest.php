@@ -198,4 +198,23 @@ class AuthAndPolicyTest extends TestCase
 
         $this->get('/dev/login/nobody')->assertNotFound();
     }
+
+    #[Test]
+    public function make_admin_command_creates_and_promotes_and_google_login_links_it(): void
+    {
+        $this->artisan('app:make-admin', ['email' => 'Boss@Example.com'])->assertSuccessful();
+        $u = \App\Models\User::where('email', 'boss@example.com')->first();
+        $this->assertTrue($u->isAdmin());
+        $this->assertTrue($u->canAccessPanel(\Filament\Facades\Filament::getPanel('admin')));
+
+        $m = \App\Models\User::factory()->create(['email' => 'm@example.com', 'role' => 'merchant']);
+        $this->artisan('app:make-admin', ['email' => 'm@example.com'])->assertSuccessful();
+        $this->assertTrue($m->fresh()->isAdmin());
+
+        $this->artisan('app:make-admin', ['email' => 'nope'])->assertFailed();
+
+        $linked = app(\App\Actions\Merchants\FindOrCreateUser::class)->handle('google', 'g-1', 'boss@example.com', 'Boss', null);
+        $this->assertSame($u->id, $linked->id);
+        $this->assertTrue($linked->isAdmin());
+    }
 }
