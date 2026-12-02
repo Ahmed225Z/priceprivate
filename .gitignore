@@ -29,3 +29,7 @@ Thumbs.db
 # مخرجات الـ spike والـ PDF المؤقتة
 /storage/app/spike
 /storage/app/mpdf
+
+error_log
+/public/error_log
+/php_errorlog
