@@ -14,7 +14,11 @@ fi
 COMPOSER_BIN="${COMPOSER_BIN:-}"
 LOG=storage/logs/deploy.log
 mkdir -p storage/logs
-exec > >(tee -a "$LOG") 2>&1
+# Log to the console and the file with a plain pipe (no process substitution, no /dev/fd).
+if [ -z "${PP_DEPLOY_INNER:-}" ]; then
+  PP_DEPLOY_INNER=1 bash "$0" "$@" 2>&1 | tee -a "$LOG"
+  exit "${PIPESTATUS[0]}"
+fi
 echo "=== deploy $(date -u +%FT%TZ) commit $(git rev-parse --short HEAD 2>/dev/null || echo ?) ==="
 
 [ -x "$PHP" ] || { echo "ERROR: PHP 8.4 not found at $PHP. Install ea-php84 / pick 8.4 in MultiPHP Manager."; exit 1; }
